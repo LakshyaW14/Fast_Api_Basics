@@ -100,9 +100,13 @@ def create_Posts( post : Post):
 
 # get the individual Posts 
 @app.get("/posts/{id}")
-def get_post(id : int, response: Response): # With validation , that the entered value is always int 
-    post = Find_Posts(id)
-
+def get_post(id : int , response: Response): # With validation , that the entered value is always int 
+    
+    # post = Find_Posts(id)
+    
+    cursor.execute(""" SELECT * FROM posts WHERE id = %s""" ,(str(id)) )        # Path parameter must be in string 
+    post = cursor.fetchone()
+    
     if not post:
         # response.status_code = status.HTTP_404_NOT_FOUND
         # return {"message" :f"post with id {id} was not found"}
@@ -123,11 +127,15 @@ def get_post(id : int, response: Response): # With validation , that the entered
 @app.delete("/posts/{id}" ,status_code=status.HTTP_204_NO_CONTENT)
 def delete_post(id: int):
     # Deleting post
-    index = find_index_path(id)
+    # index = find_index_path(id)
 
-    if index == None:
+    cursor.execute(""" SELECT * FROM posts WHERE id = %s RETURNING *""", (str(id)),)
+    deleted_post = cursor.fetchone()
+    conn.commit()
+
+
+    if deleted_post == None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"post with {id} does not exist")
-    my_posts.pop(index)
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
