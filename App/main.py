@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Response, status, HTTPException
+from fastapi import FastAPI, Response, status, HTTPException, Depends
 from fastapi.params import Body
 from pydantic import BaseModel
 from typing import Optional
@@ -7,7 +7,23 @@ import psycopg2
 from psycopg2.extras import RealDictCursor
 import time
 
+from sqlalchemy.orm import Session
+from . import model
+from .database import engine
+from .database import SessionLocal
+
+model.Base.metadata.create_all(bind = engine)
+
 app = FastAPI()
+
+# Dependency
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
 
 # pydantic model ( does all the validation )
 class Post(BaseModel):
@@ -50,6 +66,14 @@ def find_index_path(id):
 @app.get("/")
 def root():
     return{"message" : "hello world"}
+
+
+# Testing purpose 
+@app.get("/sqlalchemy")
+def test_posts(db:Session = Depends(get_db)):
+    return {"status" : "Success"}
+
+
 
 # All posts
 @app.get("/posts")
