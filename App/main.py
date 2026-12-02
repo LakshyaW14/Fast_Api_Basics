@@ -55,9 +55,9 @@ def root():
 @app.get("/posts")
 def get_posts():
     cursor.execute("""SELECT * FROM posts """)
-    posts = cursor.fetchall
+    post = cursor.fetchall()
 
-    return { "data" : posts}
+    return { "data" : post}
 
 
 # @app.post("/createposts")
@@ -82,17 +82,20 @@ def create_Posts( post : Post):
 
     # print(new_post.title)
     # print(new_post.published)
- 
+    # # if Want to convert pydantic model to dict 
+    # post_dict = post.dict()
+    # post_dict["id"] = randrange(0, 10000000000)
+    # my_posts.append(post_dict)
+    # print(my_posts)
 
-    # if Want to convert pydantic model to dict 
-    post_dict = post.dict()
-    post_dict["id"] = randrange(0, 10000000000)
 
-    my_posts.append(post_dict)
+    cursor.execute("""INSERT INTO posts (title, content, published) VALUES (%s, %s, %s) RETURNING * """, (post.title, post.content, post.published))
+    # %s are just placeholder for char variying 
 
-    print(my_posts)
-
-    return { "data" :  post_dict}
+    # we need to commit the changes in postgres
+    conn.commit()
+    new_post = cursor.fetchone()
+    return { "data" :  new_post }
 
 
 # get the individual Posts 
