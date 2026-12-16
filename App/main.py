@@ -45,7 +45,7 @@ while True:
         time.sleep(5)
 
 
-
+#-----------------------------------
 # Database 
 my_posts = [{"title" : " title of post", "content": "content of post 1" , "id" : 1},
             {"title" :"fav food", "content":"i like pizza", "id" :2}]
@@ -59,8 +59,8 @@ def find_index_path(id):
     for i , p in enumerate(my_posts):
         if p['id'] == id:
             return i
-
-        
+# Practice implementation
+#------------------------------------------
 
 # Request get method url :"/" 
 @app.get("/")
