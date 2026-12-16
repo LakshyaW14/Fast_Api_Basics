@@ -1,0 +1,4 @@
+{ 
+    "P001" : {"name" : " Ananya", " city": "bhopal ", " age" :23, "gender":"female", "height":1.65, "weight":90.0, "verdict":"obese"},
+    "P002" : { "name": "Saani", "city":"mumbai ", "age":18, " gender": "female", "height":1.54, "weight":56, "verdict":"underweight" }
+}
