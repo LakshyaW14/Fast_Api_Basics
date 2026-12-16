@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Path
 import json
 App = FastAPI()
 
@@ -27,7 +27,7 @@ def view():
 
 # Here "/patient_id" is a route
 @ App.get("/patients/{patients_id}")
-def view_patients(patients_id: str):
+def view_patients(patients_id: str = Path(..., description="ID of the patients in DB", example='P001')):
     data = load_data()
     if patients_id in data:
         return data[patients_id]
