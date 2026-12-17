@@ -17,7 +17,7 @@ class Patient(BaseModel):
 
     # height : float
     # Data Validation with specific constraints
-    # Strict avoid type conversion override
+    # Strict avoid type coercion override
     height : Annotated[float, Field(gt = 0, strict=True)]
 
     # married : bool = False
