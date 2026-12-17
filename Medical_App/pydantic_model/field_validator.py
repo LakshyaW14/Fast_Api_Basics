@@ -1,6 +1,6 @@
 # Field validator -> scenario is hospital provide some special discount to bank employees, differentiated on basis of their banks email not a regular gmail. ( eg hdfc.com, icici.com)
 # Two Use cases - DV and transformation
-# Field validator -> works on one field at a time 
+# Field validator ->  only did Data Validation on one single field  
 
 from pydantic import BaseModel, EmailStr, AnyUrl, Field, field_validator
 from typing import List, Dict, Optional, Annotated
