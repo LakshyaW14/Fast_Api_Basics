@@ -1,4 +1,5 @@
 from fastapi import FastAPI, Path, HTTPException, Query
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, computed_field
 from typing import Annotated, Literal
 import json
@@ -40,6 +41,11 @@ def load_data():
         data = json.load(f)
 
     return data
+
+# helper function to save new data 
+def save_data(data):
+    with open("Medical_App/patients.json", 'w') as f:
+        json.dump(data, f)
 
 
 # CRUD -> Retrive endpoints
@@ -98,5 +104,20 @@ def sort_patients(sort_by :str = Query(..., description="Sort on the basis of he
 # 3 -> if validated - update/create the new record 
 
 @ App.post("/create")
-def create_patients():
-    pass
+def create_patients(patient:Patients):      # data is validated with pydantic model coming from req body by -> Patient model
+   
+    # load existing data ( py dict ) and patient is pydantic object 
+    data = load_data()
+
+    # Check if the patient is already exist 
+    if patient.id in data:
+        raise HTTPException(status_code=400, detail="Patient already exist")
+    
+    # if not exist, add the new patient to db
+    # First convert the pydantic obj to dict 
+    data[patient.id] = patient.model_dump(exclude=["id"])
+
+    # Save into the json file 
+    save_data(data)
+
+    return JSONResponse(status_code=201, content={"message" : "Patient created succesfully"})
