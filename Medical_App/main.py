@@ -1,6 +1,38 @@
 from fastapi import FastAPI, Path, HTTPException, Query
+from pydantic import BaseModel, Field, computed_field
+from typing import Annotated, Literal
 import json
 App = FastAPI()
+
+class Patients(BaseModel):
+    id : Annotated[str, Field(..., description="Id of the patient", examples=["P001"])]
+    name : Annotated[str, Field(..., description="Name of the patient")]
+    city : Annotated[str, Field(..., description="City where the patient is living", examples=["bhopal", "gurgaon"])]
+    age : Annotated[int, Field(..., gt=0, lt=120, description="Age of the patient")]
+    gender : Annotated[Literal["male", "female", "other"], Field(..., description="Gender of the patient")]
+    height : Annotated[float, Field(..., gt=0, description="Height of the patient in mtr")]
+    weight : Annotated[float, Field(..., gt=0, description="Weight of the patient in kgs")]
+
+
+    @computed_field
+    @property
+    def bmi(self) -> float:
+        bmi = round(self.weight/(self.height**2),2)
+        return bmi
+
+
+    @computed_field
+    @property
+    def verdict(self)-> str:
+        if self.bmi < 18.5:
+            return "underweight"
+        elif self.bmi < 25:
+            return "normal"
+        elif self.bmi < 30:
+            return "normal"
+        else:
+            return "obese"
+
 
 # helper function to fetch data from json file 
 def load_data():
@@ -10,7 +42,7 @@ def load_data():
     return data
 
 
-# Endpoints 
+# CRUD -> Retrive endpoints
 @App.get("/")
 def hello ():
     return { "message" : "patients management system api "}
@@ -25,6 +57,7 @@ def view():
 
     return data
 
+
 # Here "/patient_id" is a route
 @ App.get("/patients/{patients_id}")
 def view_patients(patients_id: str = Path(..., description="ID of the patients in DB", examples='P001')):
@@ -33,6 +66,7 @@ def view_patients(patients_id: str = Path(..., description="ID of the patients i
         return data[patients_id]
 
     raise HTTPException( status_code=404, detail="Patients data not found ")
+
 
 # Query param ( sort_by and order )
 # sort_by with (...) shows it's a required param and order is optional
@@ -53,6 +87,15 @@ def sort_patients(sort_by :str = Query(..., description="Sort on the basis of he
     sorted_data = sorted(data.values(), key=lambda x: x.get(sort_by,0), reverse=sort_order)
 
     return sorted_data
+
+
+# CRUD -> create endpoints 
+
+# Request body -> Is the portion of an http request that contain data sent by client to server, typically used in POST and PUT, the server parse the req body and extract the intended info and perform the intended operation
+#   
+# 1 -> client sents the data
+# 2 -> validation through pydantic model
+# 3 -> if validated - update/create the new record 
 
 @ App.post("/create")
 def create_patients():
