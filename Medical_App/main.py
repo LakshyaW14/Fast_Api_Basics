@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Path, HTTPException, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, computed_field
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Optional
 import json
 App = FastAPI()
 
@@ -33,6 +33,20 @@ class Patients(BaseModel):
             return "normal"
         else:
             return "obese"
+
+
+# new pydantic for update endpoint 
+# id is passed as a path param, so it's excluded in model
+
+class PatientUpdate(BaseModel):
+    name : Annotated[Optional[str], Field(default=None)]
+    city : Annotated[Optional[str], Field(default=None)]
+    age : Annotated[Optional[int], Field(default=None,gt=0, lt=120) ]
+    gender : Annotated[Optional[Literal["male", "female", "other"]], Field(default=None)]
+    height : Annotated[Optional[float], Field( gt=0, default=None)]
+    weight : Annotated[Optional[float], Field(gt=0, default=None)]
+
+
 
 
 # helper function to fetch data from json file 
@@ -121,3 +135,47 @@ def create_patients(patient:Patients):      # data is validated with pydantic mo
     save_data(data)
 
     return JSONResponse(status_code=201, content={"message" : "Patient created succesfully"})
+
+
+# CRUD -> Update endpoint
+# 1-> build a new pydantic model
+ 
+
+@App.put("/edit/{patient_id}")
+def update_patient(patient_id : str , patient_update : PatientUpdate):
+    data = load_data()
+
+    # Check if patient id exist in db 
+    if patient_id not in data:
+        raise HTTPException(status_code=404, detail="Patient id not found")
+
+    # Extract the existing patients data from db 
+    existing_patient_info = data[patient_id]
+
+    # update the data in existing_patient_info 
+    # adding From patient_update (pydantic model) to existing_patient (dict)
+    
+    # now convert obj to dict, unset gives only the field that are set by client unless all fields are fetched
+    updated_patient_info = patient_update.model_dump(exclude_unset=True)
+
+    # updated_patient_info { "city" : "mumbai", "weight":90} looks like this 
+
+    for key , value in updated_patient_info.items():        # loop on new dict
+        existing_patient_info[key] = value                  # updating in older dict 
+
+    # First need to do something for computed fields to update automatically 
+    # existing_patient_info -> pydantic object -> updated bmi + verdict 
+
+    existing_patient_info['id'] = patient_id
+    Patients_pydantic_obj = Patients(**existing_patient_info)        # no id field
+
+    # -> pydantic obj -> dict 
+    existing_patient_info= Patients_pydantic_obj.model_dump(exclude='id')
+
+    # add this dict to data
+    data[patient_id] = existing_patient_info
+
+    # Save data to db 
+    save_data(data)
+
+    return JSONResponse(status_code=200, content={"message" : "patient data updated "})
